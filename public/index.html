@@ -1,0 +1,1681 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Student Connect – Connecter les étudiants à leur campus</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet"/>
+<style>
+/* ── THEMES ────────────────────────────────────────────────────────── */
+:root{
+  --sky:#3BAEE8;
+  --sky-light:#6FCAF5;
+  --sky-dark:#1A7DB5;
+  --night:#0D1117;
+  --surface:#161B22;
+  --card:#1F2937;
+  --border:#2D3748;
+  --text:#E6EDF3;
+  --muted:#8B949E;
+  --white:#FFFFFF;
+  --green:#3FB950;
+  --amber:#F0A500;
+  --red:#F85149;
+  --radius:12px;
+  --radius-lg:20px;
+  --shadow:0 4px 24px rgba(0,0,0,.4);
+  --transition:all .2s cubic-bezier(.4,0,.2,1);
+}
+
+[data-theme="light"]{
+  --night:#FFFFFF;
+  --surface:#F8F9FA;
+  --card:#FFFFFF;
+  --border:#E1E4E8;
+  --text:#24292F;
+  --muted:#586069;
+  --white:#24292F;
+  --shadow:0 4px 24px rgba(0,0,0,.1);
+}
+
+/* ── RESET & VARIABLES ─────────────────────────────────────────── */
+html{scroll-behavior:smooth}
+body{
+  font-family:'DM Sans',sans-serif;
+  background:var(--night);
+  color:var(--text);
+  min-height:100vh;
+  overflow-x:hidden;
+}
+a{color:inherit;text-decoration:none}
+button{cursor:pointer;border:none;font-family:inherit}
+input,textarea,select{font-family:inherit}
+
+/* ── SCROLLBAR ──────────────────────────────────────────────────── */
+::-webkit-scrollbar{width:6px}
+::-webkit-scrollbar-track{background:var(--surface)}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+
+/* ── AUTH SCREEN ────────────────────────────────────────────────── */
+#auth-screen{
+  position:fixed;inset:0;
+  background:var(--night);
+  display:flex;align-items:center;justify-content:center;
+  z-index:1000;
+  transition:opacity .4s ease, visibility .4s;
+}
+#auth-screen.hidden{opacity:0;visibility:hidden;pointer-events:none}
+
+.auth-card{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:var(--radius-lg);
+  padding:48px 40px;
+  width:100%;max-width:420px;
+  box-shadow:0 20px 60px rgba(0,0,0,.6);
+  animation:slideUp .5s ease;
+}
+@keyframes slideUp{from{transform:translateY(30px);opacity:0}to{transform:translateY(0);opacity:1}}
+
+.auth-logo{
+  display:flex;align-items:center;gap:12px;
+  margin-bottom:32px;
+  justify-content:center;
+}
+.auth-logo svg{width:48px;height:48px}
+.auth-logo-text{font-family:'Syne',sans-serif;font-weight:800;font-size:22px;color:var(--white)}
+.auth-logo-text span{color:var(--sky)}
+
+.auth-tabs{
+  display:flex;gap:4px;
+  background:var(--card);
+  border-radius:10px;
+  padding:4px;
+  margin-bottom:28px;
+}
+.auth-tab{
+  flex:1;padding:9px;border-radius:8px;
+  background:transparent;color:var(--muted);
+  font-family:'Syne',sans-serif;font-weight:600;font-size:14px;
+  transition:var(--transition);
+}
+.auth-tab.active{background:var(--sky);color:var(--white)}
+
+.form-group{margin-bottom:18px}
+.form-group label{display:block;font-size:13px;font-weight:500;color:var(--muted);margin-bottom:7px;letter-spacing:.03em}
+.form-group input,.form-group select{
+  width:100%;padding:11px 14px;
+  background:var(--card);border:1px solid var(--border);
+  border-radius:var(--radius);color:var(--text);font-size:15px;
+  transition:var(--transition);outline:none;
+}
+.form-group input:focus,.form-group select:focus{border-color:var(--sky);box-shadow:0 0 0 3px rgba(59,174,232,.15)}
+
+.btn-primary{
+  width:100%;padding:13px;
+  background:linear-gradient(135deg,var(--sky),var(--sky-dark));
+  color:var(--white);border-radius:var(--radius);
+  font-family:'Syne',sans-serif;font-weight:700;font-size:15px;
+  letter-spacing:.02em;transition:var(--transition);
+  box-shadow:0 4px 15px rgba(59,174,232,.3);
+}
+.btn-primary:hover{transform:translateY(-1px);box-shadow:0 6px 20px rgba(59,174,232,.4)}
+.btn-primary:active{transform:translateY(0)}
+
+.auth-error{
+  background:rgba(248,81,73,.1);border:1px solid rgba(248,81,73,.3);
+  color:var(--red);border-radius:8px;padding:10px 14px;
+  font-size:13px;margin-bottom:16px;display:none;
+}
+.auth-error.show{display:block}
+
+/* ── APP LAYOUT ─────────────────────────────────────────────────── */
+#app{display:flex;min-height:100vh}
+#app.hidden{display:none}
+
+/* ── SIDEBAR ────────────────────────────────────────────────────── */
+.sidebar{
+  width:260px;min-height:100vh;
+  background:var(--surface);
+  border-right:1px solid var(--border);
+  display:flex;flex-direction:column;
+  position:fixed;left:0;top:0;bottom:0;
+  z-index:100;
+  transition:transform .3s ease;
+}
+.sidebar-header{
+  padding:24px 20px;
+  border-bottom:1px solid var(--border);
+  display:flex;align-items:center;gap:12px;
+}
+.sidebar-logo svg{width:36px;height:36px}
+.sidebar-title{font-family:'Syne',sans-serif;font-weight:800;font-size:18px;color:var(--white);line-height:1.1}
+.sidebar-title span{color:var(--sky)}
+
+.sidebar-user{
+  padding:16px 20px;
+  border-bottom:1px solid var(--border);
+  display:flex;align-items:center;gap:10px;
+}
+.user-avatar{
+  width:38px;height:38px;border-radius:50%;
+  background:linear-gradient(135deg,var(--sky),var(--sky-dark));
+  display:flex;align-items:center;justify-content:center;
+  font-family:'Syne',sans-serif;font-weight:700;font-size:15px;color:var(--white);
+  flex-shrink:0;
+}
+.user-info .user-name{font-weight:600;font-size:14px;color:var(--white)}
+.user-info .user-promo{font-size:12px;color:var(--muted)}
+
+.sidebar-notifications{
+  padding:16px 20px;border-bottom:1px solid var(--border);
+}
+.notification-item{
+  display:flex;align-items:center;gap:10px;
+  padding:8px 0;font-size:12px;color:var(--muted);
+}
+.notification-dot{
+  width:6px;height:6px;border-radius:50%;
+  background:var(--sky);flex-shrink:0;
+}
+
+.sidebar-nav{flex:1;padding:12px 10px;overflow-y:auto}
+.nav-section{margin-bottom:20px}
+.nav-section-label{
+  padding:6px 10px;font-size:11px;font-weight:600;
+  color:var(--muted);letter-spacing:.1em;text-transform:uppercase;
+}
+.nav-item{
+  display:flex;align-items:center;gap:12px;
+  padding:10px 12px;border-radius:10px;
+  color:var(--muted);font-size:14px;font-weight:500;
+  cursor:pointer;transition:var(--transition);
+  margin-bottom:2px;
+}
+.nav-item:hover{background:var(--card);color:var(--text)}
+.nav-item.active{background:rgba(59,174,232,.15);color:var(--sky)}
+.nav-item svg{width:18px;height:18px;flex-shrink:0}
+.nav-badge{
+  margin-left:auto;background:var(--sky);color:var(--white);
+  font-size:11px;font-weight:700;padding:2px 7px;border-radius:10px;
+}
+
+.sidebar-footer{
+  padding:16px 20px;border-top:1px solid var(--border);
+}
+.btn-logout{
+  width:100%;display:flex;align-items:center;gap:10px;
+  padding:10px 12px;border-radius:10px;
+  background:transparent;color:var(--muted);font-size:14px;
+  transition:var(--transition);
+}
+.btn-logout:hover{background:rgba(248,81,73,.1);color:var(--red)}
+.btn-logout svg{width:18px;height:18px}
+
+/* ── MAIN CONTENT ───────────────────────────────────────────────── */
+.main{
+  margin-left:260px;
+  flex:1;
+  min-height:100vh;
+  display:flex;flex-direction:column;
+}
+
+.topbar{
+  padding:0 32px;height:64px;
+  background:var(--surface);border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;
+  position:sticky;top:0;z-index:50;
+}
+.topbar-title{font-family:'Syne',sans-serif;font-weight:700;font-size:20px;color:var(--white)}
+.topbar-right{display:flex;align-items:center;gap:12px}
+.topbar-date{font-size:13px;color:var(--muted)}
+
+.theme-toggle{
+  width:36px;height:36px;border-radius:50%;
+  background:var(--card);border:1px solid var(--border);
+  color:var(--text);cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  transition:var(--transition);
+}
+.theme-toggle:hover{background:var(--surface);border-color:var(--sky)}
+.theme-icon{width:18px;height:18px}
+
+.page{padding:32px;display:none;flex:1}
+.page.active{display:block}
+
+/* ── DASHBOARD ──────────────────────────────────────────────────── */
+.dashboard-greeting{margin-bottom:32px}
+.dashboard-greeting h1{
+  font-family:'Syne',sans-serif;font-weight:800;font-size:32px;
+  color:var(--white);margin-bottom:6px;
+}
+.dashboard-greeting h1 span{color:var(--sky)}
+.dashboard-greeting p{color:var(--muted);font-size:16px}
+
+.quick-actions{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));
+  gap:12px;margin-bottom:32px;
+}
+.quick-btn{
+  display:flex;flex-direction:column;align-items:center;gap:8px;
+  padding:20px 16px;border-radius:var(--radius-lg);
+  background:var(--surface);border:1px solid var(--border);
+  color:var(--text);font-family:'Syne',sans-serif;font-weight:600;font-size:13px;
+  transition:var(--transition);cursor:pointer;text-align:center;
+}
+.quick-btn:hover{background:var(--card);border-color:var(--sky);transform:translateY(-2px)}
+.quick-btn svg{width:24px;height:24px;color:var(--sky);flex-shrink:0}
+
+.stats-grid{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));
+  gap:16px;margin-bottom:32px;
+}
+.stat-card{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--radius-lg);padding:20px 24px;
+  display:flex;align-items:center;gap:16px;
+  transition:var(--transition);
+}
+.stat-card:hover{border-color:var(--sky);transform:translateY(-2px)}
+.stat-icon{
+  width:48px;height:48px;border-radius:12px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:22px;flex-shrink:0;
+}
+.stat-icon.blue{background:rgba(59,174,232,.15)}
+.stat-icon.green{background:rgba(63,185,80,.15)}
+.stat-icon.amber{background:rgba(240,165,0,.15)}
+.stat-icon.red{background:rgba(248,81,73,.15)}
+.stat-value{font-family:'Syne',sans-serif;font-weight:800;font-size:28px;color:var(--white)}
+.stat-label{font-size:13px;color:var(--muted)}
+.stat-chart{margin-top:8px}
+.chart-bar{transition:width 1.5s ease-out}
+
+.dashboard-grid{
+  display:grid;grid-template-columns:1fr 380px;
+  gap:24px;
+}
+@media(max-width:1100px){.dashboard-grid{grid-template-columns:1fr}}
+
+/* ── CARDS ──────────────────────────────────────────────────────── */
+.card{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--radius-lg);overflow:hidden;
+  margin-bottom:24px;
+}
+.card-header{
+  padding:20px 24px 16px;
+  display:flex;align-items:center;justify-content:space-between;
+  border-bottom:1px solid var(--border);
+}
+.card-title{
+  font-family:'Syne',sans-serif;font-weight:700;font-size:16px;
+  color:var(--white);display:flex;align-items:center;gap:8px;
+}
+.card-body{padding:20px 24px}
+
+.btn-sm{
+  padding:7px 14px;border-radius:8px;
+  background:rgba(59,174,232,.15);color:var(--sky);
+  font-family:'Syne',sans-serif;font-weight:600;font-size:13px;
+  transition:var(--transition);
+}
+.btn-sm:hover{background:var(--sky);color:var(--white)}
+
+/* Announcement items */
+.announce-item{
+  padding:14px 0;border-bottom:1px solid var(--border);
+  display:flex;gap:14px;align-items:flex-start;
+}
+.announce-item:last-child{border-bottom:none}
+.announce-badge{
+  padding:3px 9px;border-radius:20px;font-size:11px;font-weight:600;
+  flex-shrink:0;margin-top:2px;
+}
+.announce-badge.exam{background:rgba(248,81,73,.15);color:var(--red)}
+.announce-badge.salle{background:rgba(240,165,0,.15);color:var(--amber)}
+.announce-badge.info{background:rgba(63,185,80,.15);color:var(--green)}
+.announce-title{font-weight:600;font-size:14px;color:var(--white);margin-bottom:4px}
+.announce-meta{font-size:12px;color:var(--muted)}
+
+/* Schedule mini */
+.schedule-item{
+  display:flex;align-items:center;gap:14px;
+  padding:10px 0;border-bottom:1px solid var(--border);
+}
+.schedule-item:last-child{border-bottom:none}
+.schedule-time{
+  font-family:'Syne',sans-serif;font-weight:600;font-size:12px;
+  color:var(--sky);width:100px;flex-shrink:0;
+}
+.schedule-subject{font-weight:500;font-size:14px;color:var(--white)}
+.schedule-room{font-size:12px;color:var(--muted)}
+
+/* ── EMPLOI DU TEMPS PAGE ───────────────────────────────────────── */
+.schedule-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:24px}
+.day-tab{
+  padding:8px 18px;border-radius:20px;
+  background:var(--card);color:var(--muted);
+  font-family:'Syne',sans-serif;font-weight:600;font-size:13px;
+  transition:var(--transition);border:1px solid var(--border);
+}
+.day-tab.active{background:var(--sky);color:var(--white);border-color:var(--sky)}
+.day-tab:hover:not(.active){border-color:var(--sky);color:var(--sky)}
+
+.schedule-grid{display:grid;gap:12px}
+.schedule-card{
+  background:var(--surface);border:1px solid var(--border);
+  border-left:4px solid var(--sky);
+  border-radius:var(--radius);padding:18px 20px;
+  display:flex;align-items:center;gap:20px;
+  transition:var(--transition);
+}
+.schedule-card:hover{transform:translateX(4px);border-color:var(--sky)}
+.sch-time{
+  font-family:'Syne',sans-serif;font-weight:700;font-size:15px;
+  color:var(--sky);width:130px;flex-shrink:0;
+}
+.sch-subject{font-family:'Syne',sans-serif;font-weight:700;font-size:17px;color:var(--white)}
+.sch-detail{font-size:13px;color:var(--muted);margin-top:3px}
+.sch-room{
+  margin-left:auto;padding:5px 12px;
+  background:rgba(59,174,232,.1);color:var(--sky);
+  border-radius:20px;font-size:12px;font-weight:600;flex-shrink:0;
+}
+
+/* ── ANNONCES PAGE ──────────────────────────────────────────────── */
+.announce-grid{display:grid;gap:16px}
+.announce-card{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--radius-lg);padding:22px 24px;
+  transition:var(--transition);
+}
+.announce-card:hover{border-color:var(--sky);transform:translateY(-2px)}
+.announce-card-header{display:flex;align-items:flex-start;gap:12px;margin-bottom:10px}
+.announce-card-title{
+  font-family:'Syne',sans-serif;font-weight:700;font-size:17px;color:var(--white);flex:1
+}
+.announce-card-body{color:var(--muted);font-size:14px;line-height:1.6}
+.announce-card-footer{
+  margin-top:12px;padding-top:12px;border-top:1px solid var(--border);
+  display:flex;justify-content:space-between;
+  font-size:12px;color:var(--muted);
+}
+
+/* ── ENTRAIDE PAGE ──────────────────────────────────────────────── */
+.question-card{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--radius-lg);margin-bottom:16px;
+  overflow:hidden;
+}
+.question-header{
+  padding:20px 24px;cursor:pointer;
+  display:flex;align-items:flex-start;gap:14px;
+  transition:background .2s;
+}
+.question-header:hover{background:var(--card)}
+.q-avatar{
+  width:36px;height:36px;border-radius:50%;
+  background:linear-gradient(135deg,var(--sky-light),var(--sky-dark));
+  display:flex;align-items:center;justify-content:center;
+  font-weight:700;font-size:13px;color:var(--white);flex-shrink:0;
+}
+.q-title{font-family:'Syne',sans-serif;font-weight:700;font-size:16px;color:var(--white);margin-bottom:4px}
+.q-meta{font-size:12px;color:var(--muted)}
+.q-replies-count{
+  margin-left:auto;display:flex;align-items:center;gap:5px;
+  font-size:13px;color:var(--muted);flex-shrink:0;
+}
+.question-body{
+  padding:0 24px 20px;border-top:1px solid var(--border);
+  display:none;
+}
+.question-body.open{display:block;padding-top:16px}
+.q-content{color:var(--muted);font-size:14px;line-height:1.7;margin-bottom:20px}
+
+.replies-list{margin-bottom:16px}
+.reply-item{
+  display:flex;gap:12px;padding:12px 0;
+  border-bottom:1px solid var(--border);
+}
+.reply-item:last-child{border-bottom:none}
+.reply-content{flex:1}
+.reply-author{font-weight:600;font-size:13px;color:var(--sky);margin-bottom:4px}
+.reply-text{font-size:14px;color:var(--muted);line-height:1.6}
+
+.reply-form{
+  background:var(--card);border-radius:var(--radius);
+  padding:14px;margin-top:12px;
+}
+.reply-form textarea{
+  width:100%;padding:10px 12px;
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:8px;color:var(--text);font-size:14px;
+  resize:vertical;min-height:80px;outline:none;
+  transition:var(--transition);
+}
+.reply-form textarea:focus{border-color:var(--sky)}
+.reply-form-footer{display:flex;justify-content:flex-end;margin-top:10px}
+
+.new-question-btn{
+  display:flex;align-items:center;gap:8px;
+  padding:12px 20px;border-radius:var(--radius);
+  background:linear-gradient(135deg,var(--sky),var(--sky-dark));
+  color:var(--white);font-family:'Syne',sans-serif;font-weight:700;font-size:14px;
+  transition:var(--transition);box-shadow:0 4px 15px rgba(59,174,232,.3);
+  margin-bottom:24px;
+}
+.new-question-btn:hover{transform:translateY(-1px);box-shadow:0 6px 20px rgba(59,174,232,.4)}
+
+/* Modal */
+.modal-overlay{
+  position:fixed;inset:0;background:rgba(0,0,0,.7);
+  z-index:500;display:flex;align-items:center;justify-content:center;
+  opacity:0;visibility:hidden;transition:var(--transition);
+}
+.modal-overlay.open{opacity:1;visibility:visible}
+.modal{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--radius-lg);padding:32px;
+  width:90%;max-width:540px;
+  box-shadow:0 20px 60px rgba(0,0,0,.6);
+  transform:scale(.95);transition:transform .2s;
+}
+.modal-overlay.open .modal{transform:scale(1)}
+.modal h2{font-family:'Syne',sans-serif;font-weight:700;font-size:20px;color:var(--white);margin-bottom:20px}
+.modal .form-group input,.modal .form-group textarea{
+  width:100%;padding:11px 14px;
+  background:var(--card);border:1px solid var(--border);
+  border-radius:var(--radius);color:var(--text);font-size:14px;outline:none;
+  transition:var(--transition);
+}
+.modal .form-group textarea{resize:vertical;min-height:100px}
+.modal .form-group input:focus,.modal .form-group textarea:focus{border-color:var(--sky)}
+.modal-footer{display:flex;gap:12px;justify-content:flex-end;margin-top:20px}
+.btn-cancel{
+  padding:10px 20px;border-radius:var(--radius);
+  background:var(--card);color:var(--muted);
+  font-family:'Syne',sans-serif;font-weight:600;font-size:14px;
+  transition:var(--transition);
+}
+.btn-cancel:hover{color:var(--text)}
+.modal .btn-primary{width:auto;padding:10px 24px;font-size:14px}
+
+/* ── RESOURCES PAGE ─────────────────────────────────────────────── */
+.resources-filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:24px}
+.filter-btn{
+  padding:7px 16px;border-radius:20px;
+  background:var(--card);color:var(--muted);
+  font-family:'Syne',sans-serif;font-weight:600;font-size:13px;
+  transition:var(--transition);border:1px solid var(--border);
+}
+.filter-btn.active{background:var(--sky);color:var(--white);border-color:var(--sky)}
+.filter-btn:hover:not(.active){border-color:var(--sky);color:var(--sky)}
+
+.resources-list{display:grid;gap:12px}
+.resource-item{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--radius);padding:16px 20px;
+  display:flex;align-items:center;gap:16px;
+  transition:var(--transition);
+}
+.resource-item:hover{border-color:var(--sky);transform:translateX(4px)}
+.resource-icon{
+  width:42px;height:42px;border-radius:10px;
+  background:rgba(59,174,232,.1);
+  display:flex;align-items:center;justify-content:center;
+  flex-shrink:0;
+}
+.resource-icon svg{width:20px;height:20px;color:var(--sky)}
+.resource-name{font-weight:600;font-size:15px;color:var(--white);margin-bottom:3px}
+.resource-meta{font-size:12px;color:var(--muted)}
+.resource-cat{
+  margin-left:auto;padding:4px 12px;border-radius:20px;
+  font-size:12px;font-weight:600;flex-shrink:0;
+}
+.resource-cat.cours{background:rgba(59,174,232,.1);color:var(--sky)}
+.resource-cat.td{background:rgba(240,165,0,.1);color:var(--amber)}
+.resource-cat.projet{background:rgba(63,185,80,.1);color:var(--green)}
+.resource-cat.admin{background:rgba(248,81,73,.1);color:var(--red)}
+.btn-download{
+  padding:7px 14px;border-radius:8px;margin-left:12px;
+  background:var(--card);color:var(--muted);font-size:13px;
+  transition:var(--transition);flex-shrink:0;
+  display:flex;align-items:center;gap:6px;
+}
+.btn-download:hover{background:rgba(59,174,232,.15);color:var(--sky)}
+
+/* ── MINI CALENDAR ────────────────────────────────────────────────── */
+.mini-calendar{margin:0}
+.calendar-header{
+  text-align:center;padding:12px 0;border-bottom:1px solid var(--border);
+  font-family:'Syne',sans-serif;font-weight:700;font-size:14px;color:var(--white);
+}
+.calendar-grid{
+  display:grid;grid-template-columns:repeat(7,1fr);gap:2px;
+  padding:12px 0;
+}
+.calendar-day{
+  aspect-ratio:1;padding:6px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:12px;color:var(--muted);font-weight:500;
+  border-radius:6px;transition:var(--transition);
+}
+.calendar-day.today{
+  background:var(--sky);color:var(--white);font-weight:700;
+}
+.calendar-day:hover:not(.today){background:var(--card)}
+
+/* ── EVENTS PAGE ────────────────────────────────────────────────── */
+.events-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:20px}
+.event-card{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--radius-lg);overflow:hidden;
+  transition:var(--transition);
+}
+.event-card:hover{transform:translateY(-4px);border-color:var(--sky);box-shadow:0 12px 40px rgba(59,174,232,.15)}
+.event-banner{
+  height:8px;
+  background:linear-gradient(90deg,var(--sky),var(--sky-dark));
+}
+.event-banner.carrière{background:linear-gradient(90deg,var(--sky),var(--sky-dark))}
+.event-banner.concours{background:linear-gradient(90deg,var(--amber),#e07b00)}
+.event-banner.social{background:linear-gradient(90deg,var(--green),#2d8a3a)}
+.event-body{padding:22px}
+.event-cat{
+  display:inline-block;padding:3px 10px;border-radius:20px;
+  font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;
+  margin-bottom:12px;
+}
+.event-cat.carrière{background:rgba(59,174,232,.15);color:var(--sky)}
+.event-cat.concours{background:rgba(240,165,0,.15);color:var(--amber)}
+.event-cat.social{background:rgba(63,185,80,.15);color:var(--green)}
+.event-title{font-family:'Syne',sans-serif;font-weight:700;font-size:18px;color:var(--white);margin-bottom:10px}
+.event-desc{font-size:13px;color:var(--muted);line-height:1.6;margin-bottom:16px}
+.event-details{display:flex;flex-direction:column;gap:6px}
+.event-detail{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
+.event-detail svg{width:14px;height:14px;color:var(--sky);flex-shrink:0}
+
+/* ── TOAST ──────────────────────────────────────────────────────── */
+.toast{
+  position:fixed;bottom:24px;right:24px;
+  background:var(--card);border:1px solid var(--border);
+  border-radius:var(--radius);padding:14px 18px;
+  display:flex;align-items:center;gap:10px;
+  font-size:14px;color:var(--text);
+  box-shadow:var(--shadow);z-index:1000;
+  transform:translateY(80px);opacity:0;
+  transition:all .3s cubic-bezier(.4,0,.2,1);
+}
+.toast.show{transform:translateY(0);opacity:1}
+.toast.success{border-color:rgba(63,185,80,.4)}
+.toast svg{width:18px;height:18px;flex-shrink:0}
+
+/* ── EMPTY STATE ────────────────────────────────────────────────── */
+.empty-state{
+  text-align:center;padding:60px 24px;color:var(--muted);
+}
+.empty-state svg{width:48px;height:48px;margin:0 auto 16px;opacity:.4}
+.empty-state p{font-size:15px}
+
+<!-- ── LOADING SCREEN ───────────────────────────────────────────────── -->
+.loading-overlay{
+  position:fixed;inset:0;
+  background:var(--night);
+  display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+  z-index:2000;
+  padding:20px;
+}
+.loading-content{
+  display:flex;flex-direction:column;
+  align-items:center;max-width:500px;width:100%;
+}
+.loading-spinner{margin-bottom:20px}
+.loading-text{
+  color:var(--muted);font-size:14px;
+  font-family:'DM Sans',sans-serif;
+  margin-bottom:30px;
+  text-align:center;
+}
+.debug-info{
+  background:var(--card);border:1px solid var(--border);
+  border-radius:8px;padding:15px;
+  font-size:12px;color:var(--text);width:100%;
+  text-align:left;margin-top:20px;
+  box-shadow:0 4px 12px rgba(0,0,0,.3);
+}
+.debug-info div{margin-bottom:5px}
+.force-load-btn{
+  background:var(--sky);color:var(--white);
+  border:none;border-radius:6px;padding:8px 16px;
+  font-size:12px;cursor:pointer;margin-top:10px;
+  transition:background 0.2s;
+  align-self:flex-end;
+}
+.force-load-btn:hover{background:var(--sky-dark)}
+#app.loading .main{display:none}
+
+/* ── ANIMATIONS ─────────────────────────────────────────────────── */
+@keyframes fadeInUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+@keyframes fadeInLeft{from{opacity:0;transform:translateX(-20px)}to{opacity:1;transform:translateX(0)}}
+@keyframes fadeInRight{from{opacity:0;transform:translateX(20px)}to{opacity:1;transform:translateX(0)}}
+@keyframes scaleIn{from{opacity:0;transform:scale(.95)}to{opacity:1;transform:scale(1)}}
+
+.dashboard-greeting{animation:fadeInUp .6s ease}
+.quick-actions{animation:fadeInUp .6s ease .1s both}
+.stats-grid{animation:fadeInUp .6s ease .2s both}
+.dashboard-grid > div:first-child{animation:fadeInLeft .6s ease .3s both}
+.dashboard-grid > div:last-child{animation:fadeInRight .6s ease .3s both}
+
+/* ── RESPONSIVE ─────────────────────────────────────────────────── */
+.menu-toggle{
+  display:none;position:fixed;
+  bottom:20px;right:20px;
+  width:52px;height:52px;border-radius:50%;
+  background:var(--sky);color:var(--white);
+  font-size:22px;z-index:200;
+  box-shadow:0 4px 20px rgba(59,174,232,.5);
+  align-items:center;justify-content:center;
+}
+@media(max-width:768px){
+  .sidebar{transform:translateX(-100%)}
+  .sidebar.open{transform:translateX(0)}
+  .main{margin-left:0}
+  .page{padding:20px}
+  .topbar{padding:0 20px}
+  .dashboard-greeting h1{font-size:24px}
+  .quick-actions{grid-template-columns:repeat(2,1fr);gap:8px}
+  .quick-btn{padding:16px 12px;font-size:12px}
+  .quick-btn svg{width:20px;height:20px}
+  .menu-toggle{display:flex}
+  .stats-grid{grid-template-columns:1fr 1fr}
+  .events-grid{grid-template-columns:1fr}
+  .calendar-grid{gap:1px}
+  .calendar-day{font-size:11px;padding:4px}
+  
+  /* Loading screen responsive */
+  .loading-overlay{padding:15px}
+  .loading-content{max-width:100%}
+  .debug-info{font-size:11px;padding:12px}
+  .force-load-btn{font-size:11px;padding:6px 12px}
+}
+</style>
+</head>
+<body>
+
+<!-- ── AUTH SCREEN ───────────────────────────────────────────────── -->
+<div id="auth-screen">
+  <div class="auth-card">
+    <div class="auth-logo">
+      <!-- Logo SVG Student Connect -->
+      <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M24 8 C16 8 10 14 10 22 C10 28 13 33 18 36 L18 40 L30 40 L30 36 C35 33 38 28 38 22 C38 14 32 8 24 8 Z" fill="#3BAEE8" opacity=".2"/>
+        <path d="M32 10 C36 13 38 17 37 22" stroke="#3BAEE8" stroke-width="3" stroke-linecap="round" fill="none"/>
+        <path d="M16 10 C12 13 10 17 11 22" stroke="#6FCAF5" stroke-width="3" stroke-linecap="round" fill="none"/>
+        <circle cx="24" cy="22" r="7" fill="#3BAEE8"/>
+        <circle cx="24" cy="22" r="4" fill="#0D1117"/>
+        <path d="M20 38 L28 38 L26 44 L22 44 Z" fill="#3BAEE8" opacity=".6"/>
+      </svg>
+      <div class="auth-logo-text">student<span>connect</span></div>
+    </div>
+
+    <div class="auth-tabs">
+      <button class="auth-tab active" onclick="showAuthTab('login')">Connexion</button>
+      <button class="auth-tab" onclick="showAuthTab('register')">Inscription</button>
+    </div>
+
+    <div id="login-form">
+      <div class="auth-error" id="login-error"></div>
+      <div class="form-group">
+        <label>Adresse e-mail</label>
+        <input type="email" id="login-email" placeholder="vous@edu.fr" value="alice@edu.fr"/>
+      </div>
+      <div class="form-group">
+        <label>Mot de passe</label>
+        <input type="password" id="login-password" placeholder="••••••••" value="test123"/>
+      </div>
+      <button class="btn-primary" onclick="login()">Se connecter</button>
+    </div>
+
+    <div id="register-form" style="display:none">
+      <div class="auth-error" id="register-error"></div>
+      <div class="form-group">
+        <label>Nom complet</label>
+        <input type="text" id="reg-name" placeholder="Jean Dupont"/>
+      </div>
+      <div class="form-group">
+        <label>E-mail</label>
+        <input type="email" id="reg-email" placeholder="vous@edu.fr"/>
+      </div>
+      <div class="form-group">
+        <label>Promotion</label>
+        <select id="reg-promo">
+          <option>Bachelor 1</option>
+          <option>Bachelor 2</option>
+          <option>Bachelor 3</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Mot de passe</label>
+        <input type="password" id="reg-password" placeholder="Choisissez un mot de passe"/>
+      </div>
+      <button class="btn-primary" onclick="register()">Créer mon compte</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── APP ───────────────────────────────────────────────────────── -->
+<div id="app" class="hidden loading">
+  <div class="loading-overlay">
+    <div class="loading-content">
+      <div class="loading-spinner">
+        <svg viewBox="0 0 50 50">
+          <circle cx="25" cy="25" r="20" fill="none" stroke="var(--sky)" stroke-width="4" stroke-dasharray="31.416" stroke-dashoffset="31.416">
+            <animate attributeName="stroke-dashoffset" dur="1.5s" repeatCount="indefinite" values="31.416;0"/>
+          </circle>
+        </svg>
+      </div>
+      <div class="loading-text">Chargement de Student Connect...</div>
+      
+      <div class="debug-info">
+        <div><strong>Debug Info:</strong></div>
+        <div id="debug-status">Initialisation...</div>
+        <div id="debug-time">Temps: 0s</div>
+        <button class="force-load-btn" onclick="forceLoad()">Forcer le chargement</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <div class="sidebar-logo">
+        <svg viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="18" cy="16" r="6" fill="#3BAEE8"/>
+          <circle cx="18" cy="16" r="3" fill="#0D1117"/>
+          <path d="M14 28 L22 28 L20 33 L16 33 Z" fill="#3BAEE8" opacity=".7"/>
+          <path d="M24 7 C27 10 28 13 27 17" stroke="#3BAEE8" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+          <path d="M12 7 C9 10 8 13 9 17" stroke="#6FCAF5" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+        </svg>
+      </div>
+      <div class="sidebar-title">student<span>connect</span></div>
+    </div>
+
+    <div class="sidebar-user">
+      <div class="user-avatar" id="sidebar-avatar">A</div>
+      <div class="user-info">
+        <div class="user-name" id="sidebar-name">Alice Martin</div>
+        <div class="user-promo" id="sidebar-promo">Bachelor 2</div>
+      </div>
+    </div>
+
+    <!-- Recent Notifications -->
+    <div class="sidebar-notifications">
+      <div class="notification-item">
+        <div class="notification-dot"></div>
+        <div class="notification-text">Nouveau cours disponible</div>
+      </div>
+      <div class="notification-item">
+        <div class="notification-dot"></div>
+        <div class="notification-text">Réponse à votre question</div>
+      </div>
+    </div>
+
+    <nav class="sidebar-nav">
+      <div class="nav-section">
+        <div class="nav-section-label">Principal</div>
+        <div class="nav-item active" onclick="navigate('dashboard')">
+          <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+          Tableau de bord
+        </div>
+        <div class="nav-item" onclick="navigate('schedule')">
+          <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+          Emploi du temps
+        </div>
+        <div class="nav-item" onclick="navigate('announcements')">
+          <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>
+          Annonces
+          <span class="nav-badge" id="announce-badge">3</span>
+        </div>
+      </div>
+
+      <div class="nav-section">
+        <div class="nav-section-label">Communauté</div>
+        <div class="nav-item" onclick="navigate('entraide')">
+          <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>
+          Entraide
+        </div>
+        <div class="nav-item" onclick="navigate('events')">
+          <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          Événements
+        </div>
+      </div>
+
+      <div class="nav-section">
+        <div class="nav-section-label">Ressources</div>
+        <div class="nav-item" onclick="navigate('resources')">
+          <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/></svg>
+          Documents & Cours
+        </div>
+      </div>
+    </nav>
+
+    <div class="sidebar-footer">
+      <button class="btn-logout" onclick="logout()">
+        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+        Déconnexion
+      </button>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <main class="main">
+    <div class="topbar">
+      <div class="topbar-title" id="page-title">Tableau de bord</div>
+      <div class="topbar-right">
+        <button class="theme-toggle" id="theme-toggle" onclick="toggleTheme()" title="Changer de thème">
+          <svg class="theme-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+        </button>
+        <span class="topbar-date" id="topbar-date"></span>
+      </div>
+    </div>
+
+    <!-- ── PAGE: DASHBOARD ───────────────────────────────────────── -->
+    <div class="page active" id="page-dashboard">
+      <div class="dashboard-greeting">
+        <h1>Bonjour, <span id="greeting-name">Alice</span> 👋</h1>
+        <p>Voici un aperçu de votre journée et des dernières actualités du campus.</p>
+      </div>
+
+      <!-- Quick Actions -->
+      <div class="quick-actions">
+        <button class="quick-btn" onclick="navigate('entraide')">
+          <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          Poser une question
+        </button>
+        <button class="quick-btn" onclick="navigate('resources')">
+          <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.746 0 3.332.477 4.5 1.253v13C19.832 18.477 18.246 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+          Mes cours
+        </button>
+        <button class="quick-btn" onclick="navigate('schedule')">
+          <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+          EDT du jour
+        </button>
+        <button class="quick-btn" onclick="navigate('events')">
+          <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+          Événements
+        </button>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-icon blue">📅</div>
+          <div>
+            <div class="stat-value" id="stat-courses">5</div>
+            <div class="stat-label">Cours cette semaine</div>
+            <div class="stat-chart">
+              <svg width="100%" height="8" viewBox="0 0 100 8">
+                <rect width="100%" height="8" fill="var(--border)" rx="4"/>
+                <rect width="0%" height="8" fill="var(--sky)" rx="4" class="chart-bar"/>
+              </svg>
+            </div>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon red">📢</div>
+          <div>
+            <div class="stat-value" id="stat-announces">3</div>
+            <div class="stat-label">Nouvelles annonces</div>
+            <div class="stat-chart">
+              <svg width="100%" height="8" viewBox="0 0 100 8">
+                <rect width="100%" height="8" fill="var(--border)" rx="4"/>
+                <rect width="0%" height="8" fill="var(--red)" rx="4" class="chart-bar"/>
+              </svg>
+            </div>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon green">🤝</div>
+          <div>
+            <div class="stat-value" id="stat-questions">2</div>
+            <div class="stat-label">Questions en attente</div>
+            <div class="stat-chart">
+              <svg width="100%" height="8" viewBox="0 0 100 8">
+                <rect width="100%" height="8" fill="var(--border)" rx="4"/>
+                <rect width="0%" height="8" fill="var(--green)" rx="4" class="chart-bar"/>
+              </svg>
+            </div>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon amber">🎉</div>
+          <div>
+            <div class="stat-value" id="stat-events">3</div>
+            <div class="stat-label">Événements à venir</div>
+            <div class="stat-chart">
+              <svg width="100%" height="8" viewBox="0 0 100 8">
+                <rect width="100%" height="8" fill="var(--border)" rx="4"/>
+                <rect width="0%" height="8" fill="var(--amber)" rx="4" class="chart-bar"/>
+              </svg>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="dashboard-grid">
+        <div>
+          <!-- Quote of the day -->
+          <div class="card">
+            <div class="card-body" style="text-align:center;padding:24px">
+              <div style="font-size:32px;margin-bottom:12px">💡</div>
+              <blockquote style="font-style:italic;color:var(--muted);font-size:15px;line-height:1.6;margin-bottom:12px">
+                "L'éducation est l'arme la plus puissante qu'on puisse utiliser pour changer le monde."
+              </blockquote>
+              <cite style="font-weight:600;color:var(--sky);font-size:13px">Nelson Mandela</cite>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">📢 Dernières annonces</div>
+              <button class="btn-sm" onclick="navigate('announcements')">Tout voir</button>
+            </div>
+            <div class="card-body" id="dash-announcements"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">🤝 Dernières questions</div>
+              <button class="btn-sm" onclick="navigate('entraide')">Entraide</button>
+            </div>
+            <div class="card-body" id="dash-questions"></div>
+          </div>
+        </div>
+
+        <div>
+          <!-- Mini calendar -->
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">📅 Aujourd'hui</div>
+            </div>
+            <div class="card-body">
+              <div class="mini-calendar">
+                <div class="calendar-header">
+                  <span id="current-month">Mars 2026</span>
+                </div>
+                <div class="calendar-grid">
+                  <div class="calendar-day">L</div>
+                  <div class="calendar-day">M</div>
+                  <div class="calendar-day">M</div>
+                  <div class="calendar-day">J</div>
+                  <div class="calendar-day">V</div>
+                  <div class="calendar-day">S</div>
+                  <div class="calendar-day">D</div>
+                  <div class="calendar-day past">1</div>
+                  <div class="calendar-day past">2</div>
+                  <div class="calendar-day past">3</div>
+                  <div class="calendar-day past">4</div>
+                  <div class="calendar-day past">5</div>
+                  <div class="calendar-day past">6</div>
+                  <div class="calendar-day past">7</div>
+                  <div class="calendar-day past">8</div>
+                  <div class="calendar-day past">9</div>
+                  <div class="calendar-day past">10</div>
+                  <div class="calendar-day past">11</div>
+                  <div class="calendar-day past">12</div>
+                  <div class="calendar-day past">13</div>
+                  <div class="calendar-day past">14</div>
+                  <div class="calendar-day past">15</div>
+                  <div class="calendar-day past">16</div>
+                  <div class="calendar-day past">17</div>
+                  <div class="calendar-day past">18</div>
+                  <div class="calendar-day past">19</div>
+                  <div class="calendar-day past">20</div>
+                  <div class="calendar-day past">21</div>
+                  <div class="calendar-day past">22</div>
+                  <div class="calendar-day past">23</div>
+                  <div class="calendar-day past">24</div>
+                  <div class="calendar-day today">25</div>
+                  <div class="calendar-day">26</div>
+                  <div class="calendar-day">27</div>
+                  <div class="calendar-day">28</div>
+                  <div class="calendar-day">29</div>
+                  <div class="calendar-day">30</div>
+                  <div class="calendar-day">31</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">📅 Cours du lundi</div>
+              <button class="btn-sm" onclick="navigate('schedule')">EDT complet</button>
+            </div>
+            <div class="card-body" id="dash-schedule"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">🎉 Prochains événements</div>
+              <button class="btn-sm" onclick="navigate('events')">Tous les événements</button>
+            </div>
+            <div class="card-body" id="dash-events"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── PAGE: SCHEDULE ────────────────────────────────────────── -->
+    <div class="page" id="page-schedule">
+      <div class="schedule-tabs" id="day-tabs"></div>
+      <div class="schedule-grid" id="schedule-content"></div>
+    </div>
+
+    <!-- ── PAGE: ANNOUNCEMENTS ──────────────────────────────────── -->
+    <div class="page" id="page-announcements">
+      <div class="announce-grid" id="announce-list"></div>
+    </div>
+
+    <!-- ── PAGE: ENTRAIDE ────────────────────────────────────────── -->
+    <div class="page" id="page-entraide">
+      <button class="new-question-btn" onclick="openModal('question-modal')">
+        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" width="18" height="18"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Poser une question
+      </button>
+      <div id="questions-list"></div>
+    </div>
+
+    <!-- ── PAGE: EVENTS ──────────────────────────────────────────── -->
+    <div class="page" id="page-events">
+      <div class="events-grid" id="events-grid"></div>
+    </div>
+
+    <!-- ── PAGE: RESOURCES ──────────────────────────────────────── -->
+    <div class="page" id="page-resources">
+      <div class="resources-filters">
+        <button class="filter-btn active" onclick="filterResources('all', this)">Tous</button>
+        <button class="filter-btn" onclick="filterResources('cours', this)">Cours</button>
+        <button class="filter-btn" onclick="filterResources('td', this)">TD / Exercices</button>
+        <button class="filter-btn" onclick="filterResources('projet', this)">Projets</button>
+        <button class="filter-btn" onclick="filterResources('admin', this)">Administratif</button>
+      </div>
+      <div class="resources-list" id="resources-list"></div>
+    </div>
+  </main>
+</div>
+
+<!-- ── MODAL: NOUVELLE QUESTION ─────────────────────────────────── -->
+<div class="modal-overlay" id="question-modal">
+  <div class="modal">
+    <h2>Poser une question</h2>
+    <div class="form-group">
+      <label>Titre de la question</label>
+      <input type="text" id="q-title" placeholder="Ex: Comment fonctionne X ?"/>
+    </div>
+    <div class="form-group">
+      <label>Description</label>
+      <textarea id="q-content" placeholder="Décris ton problème en détail..."></textarea>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-cancel" onclick="closeModal('question-modal')">Annuler</button>
+      <button class="btn-primary" onclick="submitQuestion()">Publier</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── TOAST ─────────────────────────────────────────────────────── -->
+<div class="toast" id="toast">
+  <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+  <span id="toast-msg"></span>
+</div>
+
+<!-- ── MENU TOGGLE (mobile) ──────────────────────────────────────── -->
+<button class="menu-toggle" onclick="toggleSidebar()">☰</button>
+
+<script>
+// ── STATE ────────────────────────────────────────────────────────────
+const API = '';  // relative (same origin)
+let currentUser = null;
+let allResources = [];
+let allSchedule = [];
+let activeDayTab = 'Lundi';
+
+// ── UTILS ─────────────────────────────────────────────────────────────
+const $ = id => document.getElementById(id);
+const api = async (method, path, body) => {
+  console.log(`API call: ${method} ${path}`);
+  const response = await fetch(API + path, {
+    method, 
+    headers: {
+      'Content-Type': 'application/json',
+      // Ajouter un timeout
+      'Cache-Control': 'no-cache'
+    },
+    body: body ? JSON.stringify(body) : undefined
+  });
+  
+  console.log(`API response status: ${response.status}`);
+  
+  if (!response.ok) {
+    throw new Error(`API error: ${response.status} ${response.statusText}`);
+  }
+  
+  return response.json();
+};
+
+function toast(msg, type='success') {
+  const t = $('toast');
+  $('toast-msg').textContent = msg;
+  t.className = 'toast show ' + type;
+  setTimeout(() => t.className = 'toast', 3000);
+}
+
+function openModal(id){ $(id).classList.add('open') }
+function closeModal(id){ $(id).classList.remove('open') }
+
+function toggleSidebar(){ $('sidebar').classList.toggle('open') }
+
+// ── AUTH ──────────────────────────────────────────────────────────────
+function showAuthTab(tab) {
+  $('login-form').style.display = tab === 'login' ? 'block' : 'none';
+  $('register-form').style.display = tab === 'register' ? 'block' : 'none';
+  document.querySelectorAll('.auth-tab').forEach((t,i) => {
+    t.classList.toggle('active', (i===0 && tab==='login') || (i===1 && tab==='register'));
+  });
+}
+
+async function login() {
+  const email = $('login-email').value;
+  const password = $('login-password').value;
+  const res = await api('POST', '/api/login', { email, password });
+  if (res.error) {
+    const el = $('login-error');
+    el.textContent = res.error;
+    el.classList.add('show');
+    return;
+  }
+  currentUser = res.user;
+  initApp();
+}
+
+async function register() {
+  const res = await api('POST', '/api/register', {
+    name: $('reg-name').value,
+    email: $('reg-email').value,
+    password: $('reg-password').value,
+    promo: $('reg-promo').value
+  });
+  if (res.error) {
+    const el = $('register-error');
+    el.textContent = res.error;
+    el.classList.add('show');
+    return;
+  }
+  currentUser = res.user;
+  initApp();
+}
+
+function logout() {
+  currentUser = null;
+  $('auth-screen').classList.remove('hidden');
+  $('app').classList.add('hidden');
+}
+
+// ── APP INIT ──────────────────────────────────────────────────────────
+async function initApp() {
+  console.log('Début de initApp');
+  updateDebugStatus('Initialisation de l\'app...');
+  
+  $('auth-screen').classList.add('hidden');
+  $('app').classList.remove('hidden');
+
+  // Load theme preference
+  const savedTheme = localStorage.getItem('theme') || 'dark';
+  document.documentElement.setAttribute('data-theme', savedTheme);
+  updateThemeIcon(savedTheme);
+
+  // Update sidebar user info
+  $('sidebar-name').textContent = currentUser.name;
+  $('sidebar-promo').textContent = currentUser.promo;
+  $('sidebar-avatar').textContent = currentUser.name[0].toUpperCase();
+  $('greeting-name').textContent = currentUser.name.split(' ')[0];
+
+  // Date
+  const now = new Date();
+  $('topbar-date').textContent = now.toLocaleDateString('fr-FR', {weekday:'long',day:'numeric',month:'long',year:'numeric'});
+
+  // Load all data
+  console.log('Début du chargement...');
+  updateDebugStatus('Chargement des données...');
+  
+  // Attendre que le DOM soit complètement chargé
+  await new Promise(resolve => {
+    if (document.readyState === 'complete') {
+      resolve();
+    } else {
+      window.addEventListener('load', resolve);
+    }
+  });
+  
+  console.log('DOM chargé, début des appels API...');
+  updateDebugStatus('Appels API en cours...');
+
+  const startTime = Date.now();
+  const timeInterval = setInterval(() => {
+    const elapsed = Math.round((Date.now() - startTime) / 1000);
+    $('debug-time').textContent = `Temps: ${elapsed}s`;
+  }, 1000);
+
+  const loadingTimeout = setTimeout(() => {
+    console.log('Timeout de chargement atteint - forçage de la fin');
+    updateDebugStatus('Timeout atteint - chargement forcé');
+    clearInterval(timeInterval);
+    $('app').classList.remove('loading');
+    toast('Chargement terminé (timeout)', 'success');
+  }, 10000); // 10 secondes
+
+  try {
+    await Promise.all([loadDashboard(), loadSchedule(), loadResources()]);
+    console.log('Chargement réussi');
+    updateDebugStatus('Chargement terminé avec succès');
+  } catch (error) {
+    console.error('Erreur lors du chargement des données:', error);
+    updateDebugStatus('Erreur de chargement: ' + error.message);
+    toast('Erreur de chargement des données', 'error');
+  } finally {
+    clearTimeout(loadingTimeout);
+    clearInterval(timeInterval);
+    console.log('Fin du chargement - suppression de l\'écran de chargement');
+    $('app').classList.remove('loading');
+  }
+}
+
+// ── DEBUG FUNCTIONS ───────────────────────────────────────────────────
+function updateDebugStatus(status) {
+  const debugEl = $('debug-status');
+  if (debugEl) {
+    debugEl.textContent = status;
+  }
+}
+
+function forceLoad() {
+  console.log('Chargement forcé par l\'utilisateur');
+  updateDebugStatus('Chargement forcé par l\'utilisateur');
+  $('app').classList.remove('loading');
+  toast('Chargement forcé', 'success');
+}
+
+// ── THEME MANAGEMENT ───────────────────────────────────────────────────
+function toggleTheme() {
+  const currentTheme = document.documentElement.getAttribute('data-theme') || 'dark';
+  const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+
+  document.documentElement.setAttribute('data-theme', newTheme);
+  localStorage.setItem('theme', newTheme);
+  updateThemeIcon(newTheme);
+
+  toast(`Thème ${newTheme === 'dark' ? 'sombre' : 'clair'} activé`, 'success');
+}
+
+function updateThemeIcon(theme) {
+  const icon = $('theme-toggle').querySelector('.theme-icon');
+  if (theme === 'light') {
+    icon.innerHTML = '<circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>';
+  } else {
+    icon.innerHTML = '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>';
+  }
+}
+
+// ── NAVIGATION ────────────────────────────────────────────────────────
+const pageTitles = {
+  dashboard: 'Tableau de bord',
+  schedule: 'Emploi du temps',
+  announcements: 'Annonces',
+  entraide: 'Entraide étudiante',
+  events: 'Événements du campus',
+  resources: 'Documents & Ressources'
+};
+
+function navigate(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  $('page-' + page).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n => {
+    if (n.getAttribute('onclick') === `navigate('${page}')`) n.classList.add('active');
+  });
+  $('page-title').textContent = pageTitles[page];
+  if (window.innerWidth <= 768) $('sidebar').classList.remove('open');
+
+  // Lazy load pages
+  if (page === 'announcements') loadAnnouncements();
+  if (page === 'entraide') loadEntraide();
+  if (page === 'events') loadEvents();
+  if (page === 'resources') renderResources(allResources);
+  if (page === 'schedule') renderScheduleDay(activeDayTab);
+}
+
+// ── DASHBOARD ─────────────────────────────────────────────────────────
+function updateCharts(courses, announces, questions, events) {
+  const maxValue = Math.max(courses, announces, questions, events, 10);
+
+  const charts = [
+    { selector: '#stat-courses', value: courses },
+    { selector: '#stat-announces', value: announces },
+    { selector: '#stat-questions', value: questions },
+    { selector: '#stat-events', value: events }
+  ];
+
+  charts.forEach((chart, index) => {
+    const percentage = Math.min((chart.value / maxValue) * 100, 100);
+    const card = document.querySelector(chart.selector).closest('.stat-card');
+    const bar = card.querySelector('.chart-bar');
+
+    if (bar) {
+      setTimeout(() => {
+        bar.style.width = `${percentage}%`;
+      }, index * 150);
+    }
+  });
+}
+
+async function loadDashboard() {
+  console.log('Chargement du dashboard...');
+  try {
+    const [announces, questions, events, schedule] = await Promise.all([
+      api('GET','/api/announcements'),
+      api('GET','/api/questions'),
+      api('GET','/api/events'),
+      api('GET','/api/schedule')
+    ]);
+    console.log('Dashboard chargé avec succès:', { announces: announces.length, questions: questions.length, events: events.length, schedule: schedule.length });
+
+    // Calculate courses this week
+    const now = new Date();
+    const startOfWeek = new Date(now.setDate(now.getDate() - now.getDay() + 1));
+    const endOfWeek = new Date(startOfWeek);
+    endOfWeek.setDate(startOfWeek.getDate() + 6);
+
+    const coursesThisWeek = schedule.filter(course => {
+      // Simple filter - in real app, parse dates properly
+      return true; // For demo, show all courses
+    }).length;
+
+    // Stats
+    $('stat-courses').textContent = coursesThisWeek;
+    $('stat-announces').textContent = announces.length;
+    $('stat-questions').textContent = questions.filter(q => q.replies.length === 0).length;
+    $('stat-events').textContent = events.length;
+    $('announce-badge').textContent = announces.length;
+
+    // Update charts
+    updateCharts(coursesThisWeek, announces.length, questions.filter(q => q.replies.length === 0).length, events.length);
+
+    // Announcements widget
+    $('dash-announcements').innerHTML = announces.slice(0,3).map(a => `
+      <div class="announce-item">
+        <span class="announce-badge ${a.type}">${a.type}</span>
+        <div>
+          <div class="announce-title">${a.title}</div>
+          <div class="announce-meta">${a.date} · ${a.author}</div>
+        </div>
+      </div>`).join('');
+
+    // Questions widget
+    $('dash-questions').innerHTML = questions.slice(0,2).map(q => `
+      <div class="announce-item">
+        <div class="q-avatar">${q.userName[0]}</div>
+        <div>
+          <div class="announce-title">${q.title}</div>
+          <div class="announce-meta">${q.replies.length} réponse(s) · ${q.date}</div>
+        </div>
+      </div>`).join('');
+
+    // Events widget
+    $('dash-events').innerHTML = events.slice(0,3).map(e => `
+      <div class="schedule-item">
+        <div class="schedule-time">${e.date}</div>
+        <div>
+          <div class="schedule-subject">${e.title}</div>
+          <div class="schedule-room">${e.location}</div>
+        </div>
+      </div>`).join('');
+  } catch (error) {
+    console.error('Erreur chargement dashboard:', error);
+    // Set default values
+    $('stat-courses').textContent = '0';
+    $('stat-announces').textContent = '0';
+    $('stat-questions').textContent = '0';
+    $('stat-events').textContent = '0';
+    $('announce-badge').textContent = '0';
+    updateCharts(0, 0, 0, 0);
+    $('dash-announcements').innerHTML = '<div class="empty-state"><div>📢</div><p>Impossible de charger les annonces</p></div>';
+    $('dash-questions').innerHTML = '<div class="empty-state"><div>🤔</div><p>Impossible de charger les questions</p></div>';
+    $('dash-events').innerHTML = '<div class="empty-state"><div>🎉</div><p>Impossible de charger les événements</p></div>';
+  }
+}
+
+// ── SCHEDULE ──────────────────────────────────────────────────────────
+async function loadSchedule() {
+  console.log('Chargement de l\'emploi du temps...');
+  try {
+    allSchedule = await api('GET','/api/schedule');
+    console.log('Emploi du temps chargé:', allSchedule.length, 'cours');
+    $('stat-courses').textContent = allSchedule.length;
+
+    // Dashboard mini schedule
+    const mondayCourses = allSchedule.filter(s => s.day === 'Lundi');
+    $('dash-schedule').innerHTML = mondayCourses.map(s => `
+      <div class="schedule-item">
+        <div class="schedule-time">${s.time}</div>
+        <div>
+          <div class="schedule-subject">${s.subject}</div>
+          <div class="schedule-room">${s.room} · ${s.teacher}</div>
+        </div>
+      </div>`).join('') || '<p style="color:var(--muted);font-size:14px">Pas de cours ce jour.</p>';
+
+    // Build day tabs
+    const days = [...new Set(allSchedule.map(s => s.day))];
+    $('day-tabs').innerHTML = days.map(d => `
+      <button class="day-tab ${d==='Lundi'?'active':''}" onclick="selectDay('${d}',this)">${d}</button>
+    `).join('');
+  } catch (error) {
+    console.error('Erreur chargement emploi du temps:', error);
+    allSchedule = [];
+    $('stat-courses').textContent = '0';
+    $('dash-schedule').innerHTML = '<div class="empty-state"><div>📅</div><p>Impossible de charger l\'emploi du temps</p></div>';
+    $('day-tabs').innerHTML = '<button class="day-tab active">Lundi</button>';
+  }
+}
+
+function selectDay(day, btn) {
+  activeDayTab = day;
+  document.querySelectorAll('.day-tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  renderScheduleDay(day);
+}
+
+function renderScheduleDay(day) {
+  const courses = allSchedule.filter(s => s.day === day);
+  $('schedule-content').innerHTML = courses.length
+    ? courses.map(s => `
+        <div class="schedule-card">
+          <div class="sch-time">${s.time}</div>
+          <div>
+            <div class="sch-subject">${s.subject}</div>
+            <div class="sch-detail">${s.teacher}</div>
+          </div>
+          <div class="sch-room">${s.room}</div>
+        </div>`).join('')
+    : `<div class="empty-state">
+        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+        <p>Aucun cours ce jour – profitez-en !</p>
+      </div>`;
+}
+
+// ── ANNOUNCEMENTS ─────────────────────────────────────────────────────
+async function loadAnnouncements() {
+  const data = await api('GET','/api/announcements');
+  $('announce-list').innerHTML = data.map(a => `
+    <div class="announce-card">
+      <div class="announce-card-header">
+        <span class="announce-badge ${a.type}">${a.type}</span>
+        <div class="announce-card-title">${a.title}</div>
+      </div>
+      <div class="announce-card-body">${a.content}</div>
+      <div class="announce-card-footer">
+        <span>📅 ${a.date}</span>
+        <span>✍️ ${a.author}</span>
+      </div>
+    </div>`).join('');
+}
+
+// ── ENTRAIDE ──────────────────────────────────────────────────────────
+async function loadEntraide() {
+  const data = await api('GET','/api/questions');
+  $('questions-list').innerHTML = data.map(q => `
+    <div class="question-card" id="qcard-${q.id}">
+      <div class="question-header" onclick="toggleQuestion(${q.id})">
+        <div class="q-avatar">${q.userName[0]}</div>
+        <div style="flex:1">
+          <div class="q-title">${q.title}</div>
+          <div class="q-meta">${q.userName} · ${q.date}</div>
+        </div>
+        <div class="q-replies-count">
+          <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" width="16" height="16"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+          ${q.replies.length}
+        </div>
+      </div>
+      <div class="question-body" id="qbody-${q.id}">
+        <div class="q-content">${q.content}</div>
+        <div class="replies-list" id="replies-${q.id}">
+          ${q.replies.map(r => `
+            <div class="reply-item">
+              <div class="q-avatar" style="width:30px;height:30px;font-size:11px">${r.userName[0]}</div>
+              <div class="reply-content">
+                <div class="reply-author">${r.userName}</div>
+                <div class="reply-text">${r.content}</div>
+              </div>
+            </div>`).join('')}
+        </div>
+        <div class="reply-form">
+          <textarea id="reply-${q.id}" placeholder="Votre réponse..."></textarea>
+          <div class="reply-form-footer">
+            <button class="btn-sm" onclick="submitReply(${q.id})">Répondre</button>
+          </div>
+        </div>
+      </div>
+    </div>`).join('');
+}
+
+function toggleQuestion(id) {
+  const body = $('qbody-'+id);
+  body.classList.toggle('open');
+}
+
+async function submitReply(qId) {
+  const content = $('reply-'+qId).value.trim();
+  if (!content) return;
+  await api('POST', `/api/questions/${qId}/reply`, {
+    userId: currentUser.id,
+    userName: currentUser.name,
+    content
+  });
+  $('reply-'+qId).value = '';
+  await loadEntraide();
+  $('qbody-'+qId).classList.add('open');
+  toast('Réponse publiée !');
+}
+
+async function submitQuestion() {
+  const title = $('q-title').value.trim();
+  const content = $('q-content').value.trim();
+  if (!title || !content) return;
+  await api('POST','/api/questions',{
+    userId: currentUser.id,
+    userName: currentUser.name,
+    title, content
+  });
+  closeModal('question-modal');
+  $('q-title').value = '';
+  $('q-content').value = '';
+  await loadEntraide();
+  toast('Question publiée !');
+}
+
+// ── EVENTS ────────────────────────────────────────────────────────────
+async function loadEvents() {
+  const data = await api('GET','/api/events');
+  $('events-grid').innerHTML = data.map(e => `
+    <div class="event-card">
+      <div class="event-banner ${e.category}"></div>
+      <div class="event-body">
+        <span class="event-cat ${e.category}">${e.category}</span>
+        <div class="event-title">${e.title}</div>
+        <div class="event-desc">${e.description}</div>
+        <div class="event-details">
+          <div class="event-detail">
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+            ${e.date} · ${e.time}
+          </div>
+          <div class="event-detail">
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg>
+            ${e.location}
+          </div>
+        </div>
+      </div>
+    </div>`).join('');
+}
+
+// ── RESOURCES ─────────────────────────────────────────────────────────
+async function loadResources() {
+  console.log('Chargement des ressources...');
+  try {
+    allResources = await api('GET','/api/resources');
+    console.log('Ressources chargées:', allResources.length, 'ressources');
+  } catch (error) {
+    console.error('Erreur chargement ressources:', error);
+    allResources = [];
+  }
+}
+
+function renderResources(data) {
+  if (!data || data.length === 0) {
+    $('resources-list').innerHTML = '<div class="empty-state"><div>📚</div><p>Aucune ressource disponible</p></div>';
+    return;
+  }
+
+  $('resources-list').innerHTML = data.map(r => `
+    <div class="resource-item">
+      <div class="resource-icon">
+        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6"/></svg>
+      </div>
+      <div style="flex:1">
+        <div class="resource-name">${r.title}</div>
+        <div class="resource-meta">${r.size} · ${r.date}</div>
+      </div>
+      <span class="resource-cat ${r.category}">${r.category}</span>
+      <button class="btn-download" onclick="toast('Téléchargement lancé !')">
+        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" width="14" height="14"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Télécharger
+      </button>
+    </div>`).join('');
+}
+
+function filterResources(cat, btn) {
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  const filtered = cat === 'all' ? allResources : allResources.filter(r => r.category === cat);
+  renderResources(filtered);
+}
+
+// Close modal on overlay click
+document.querySelectorAll('.modal-overlay').forEach(o => {
+  o.addEventListener('click', e => { if(e.target === o) o.classList.remove('open'); });
+});
+</script>
+</body>
+</html>
